@@ -1,0 +1,29 @@
+{
+  "$schema": "https://assistant.posit.co/schemas/providers.schema.json",
+  "providers": {
+    "lmstudio": {
+      "enabled": true,
+      "endpoint": "http://localhost:1234/v1",
+      "protocol": "openai-chat",
+      "models": {
+        "discovery": "auto",
+        "allow": ["qwen3.8-27b"],
+        "overrides": {
+          "qwen3.8-27b": {
+            "name": "Qwen3.8 27B (LM Studio)",
+            "family": "qwen",
+            "maxContextLength": 102400,
+            "maxOutputTokens": 16384,
+            "maxInputTokens": 86016,
+            "supportsTools": true,
+            "supportsImages": true,
+            "supportsToolResultImages": true,
+            "supportedInputMediaTypes": ["image/png", "image/jpeg", "image/webp"],
+            "supportsWebSearch": false,
+            "thinkingEffortLevels": ["low", "medium", "high"]
+          }
+        }
+      }
+    }
+  }
+}

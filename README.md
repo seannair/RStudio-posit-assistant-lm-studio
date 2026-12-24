@@ -25,9 +25,9 @@ The fix is to describe your model in one settings file, `providers.json`.
 
 | File | Purpose |
 |---|---|
-| `providers.template.jsonc` | Template with comments, for any model. **Start here.** |
-| `providers.qwen3.8-27b.json` | A complete working example |
-| `settings.example.json` | Optional: makes your model the default |
+| [`providers.template.jsonc`](providers.template.jsonc) | Template with comments, for any model. **Start here.** |
+| [`settings.example.json`](settings.example.json) | Optional: makes your model the default |
+| [`examples/`](examples) | Complete settings that have been tested, one file per model |
 
 ## Step 1: Set up the model in LM Studio
 
@@ -39,29 +39,47 @@ The fix is to describe your model in one settings file, `providers.json`.
 
 With the model loaded, open this address in a web browser:
 
-<http://localhost:1234/api/v0/models>
+<http://localhost:1234/api/v1/models>
 
-Find your model. The entry looks like this:
+Find your model. These are the parts you need (the full entry is longer):
 
 ```json
 {
-  "id": "qwen3.8-27b",
-  "type": "vlm",
-  "state": "loaded",
+  "loaded_instances": [
+    {
+      "id": "qwen3.8-27b",
+      "config": { "context_length": 102400 }
+    }
+  ],
   "max_context_length": 262144,
-  "loaded_context_length": 102400,
-  "capabilities": ["tool_use"]
+  "capabilities": {
+    "vision": true,
+    "trained_for_tool_use": true,
+    "reasoning": { "allowed_options": ["low", "medium", "high"] }
+  }
 }
 ```
 
 | LM Studio shows | What it means | Use it for |
 |---|---|---|
-| `id` | The model's exact name | The model name in `overrides` |
-| `type`: `vlm` | It can see images (`llm` means text only) | `supportsImages`, `supportsToolResultImages` |
-| `capabilities`: `tool_use` | It can use tools | `supportsTools` |
-| `loaded_context_length` | The context you loaded it with | `maxContextLength` |
+| `id`, under `loaded_instances` | The model's exact name | The model name in `overrides` |
+| `vision` | Whether it can see images | `supportsImages`, `supportsToolResultImages` |
+| `trained_for_tool_use` | Whether it can use tools | `supportsTools` |
+| `context_length`, under `config` | The context you loaded it with | `maxContextLength` |
+| `allowed_options`, under `reasoning` | Its thinking levels, if it has any | `thinkingEffortLevels` |
 
-Use `loaded_context_length`, **not** `max_context_length`. The second is what the model could support, not what you have loaded.
+Use `context_length`, **not** `max_context_length`. The second is what the model could support, not what you have loaded.
+
+LM Studio has two similar addresses, and this guide uses both:
+
+| Address | What it is | Used for |
+|---|---|---|
+| `http://localhost:1234/v1` | The OpenAI-compatible interface | The `endpoint` setting in `providers.json` |
+| `http://localhost:1234/api/v1/models` | LM Studio's own interface | Looking up your model's details in this step |
+
+Do not put the `/api/v1` address in `providers.json`.
+
+LM Studio versions before 0.4.0 use `http://localhost:1234/api/v0/models` instead, which shows similar details under different names: `type` is `vlm` for a vision model, and the context you loaded is `loaded_context_length`.
 
 ## Step 3: Edit `providers.json`
 
@@ -150,7 +168,7 @@ Compare the answer with the plot. The values are random, so the model cannot wor
 
 | Problem | Try this |
 |---|---|
-| The model still cannot see images | Check that the `id` matches exactly, that LM Studio shows `vlm`, and that the `mmproj` file is present. Then restart RStudio and start a new chat. |
+| The model still cannot see images | Check that the `id` matches exactly, that LM Studio shows `"vision": true`, and that the `mmproj` file is present. Then restart RStudio and start a new chat. |
 | The settings seem to be ignored | Look for `WARN` lines in the log. On Windows it is `C:\Users\<your name>\AppData\Local\RStudio\log\positai.log`. |
 | The model is not in the list | Check that LM Studio's server is running. If you used `allow`, add the model's `id` to it. |
 | `Image file 'inline-image' has an empty base64 payload` | The assistant failed to process one image. Save it again as a new PNG and attach that, or start a new chat. |
@@ -168,6 +186,16 @@ Compare the answer with the plot. The values are random, so the model cannot wor
 With these settings, LM Studio's logs confirmed that images from RStudio reached the model and that the larger reply limit and thinking level were used. macOS, Linux and other models have not been tested.
 
 The assumed defaults and the 30,000-token margin come from reading the installed Posit Assistant 1.17.0 code. Later versions may behave differently.
+
+## Share your settings
+
+If you get another model working, please open an issue or pull request with your `providers.json`, and say:
+
+- the model, quant and context length
+- your RStudio, Posit Assistant and LM Studio versions, and your operating system
+- whether the plot test in Step 5 worked
+
+Remove any API keys, private addresses and user names first.
 
 ## References
 

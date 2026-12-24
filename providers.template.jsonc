@@ -2,7 +2,7 @@
 // Save as providers.json in:
 //   Windows:        C:\Users\<your name>\.posit\ai\
 //   macOS / Linux:  ~/.posit/ai/
-// Look up your model's details at http://localhost:1234/api/v0/models
+// Look up your model's details at http://localhost:1234/api/v1/models
 {
   "$schema": "https://assistant.posit.co/schemas/providers.schema.json",
   "providers": {
@@ -18,22 +18,22 @@
         "overrides": {
 
           // ----- A model that can see images -----
-          // CHANGE to the exact "id" LM Studio shows.
+          // CHANGE to the exact "id" LM Studio shows under "loaded_instances".
           "your-vision-model-id": {
             // CHANGE: the name shown in RStudio. Can be anything.
             "name": "My vision model (LM Studio)",
 
-            // CHANGE: "loaded_context_length" in LM Studio.
+            // CHANGE: "context_length" under "loaded_instances" in LM Studio.
             "maxContextLength": 65536,
             // CHANGE: the longest reply, including thinking.
             "maxOutputTokens": 8192,
             // CHANGE: maxContextLength minus maxOutputTokens. Do not leave out.
             "maxInputTokens": 57344,
 
-            // true if LM Studio lists "tool_use" for this model.
+            // true if LM Studio shows "trained_for_tool_use": true.
             "supportsTools": true,
 
-            // true if LM Studio shows "type": "vlm".
+            // true if LM Studio shows "vision": true.
             "supportsImages": true,
             "supportsToolResultImages": true,
             "supportedInputMediaTypes": ["image/png", "image/jpeg", "image/webp"],
