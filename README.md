@@ -1,0 +1,179 @@
+# Using a local LM Studio model in RStudio with Posit Assistant
+
+How to give a local model its full abilities (vision, tool use, long context and thinking) in RStudio's Posit Assistant.
+
+## The problem
+
+LM Studio works with Posit Assistant out of the box, but the assistant does not find out what your model can do. For every LM Studio model it assumes:
+
+| Ability | What Posit Assistant assumes |
+|---|---|
+| Vision | No |
+| Tool use | No |
+| Longest reply | 2,048 tokens |
+| Longest input | 4,096 tokens for most models (a few name patterns get more) |
+
+Typical symptoms:
+
+- The assistant makes a plot, then says it cannot see it because the model does not support images.
+- `No available summary model can accept the finalized compaction request`
+- The context display shows about 4,096 tokens, whatever you set in LM Studio.
+
+The fix is to describe your model in one settings file, `providers.json`.
+
+## Files here
+
+| File | Purpose |
+|---|---|
+| `providers.template.jsonc` | Template with comments, for any model. **Start here.** |
+| `providers.qwen3.8-27b.json` | A complete working example |
+| `settings.example.json` | Optional: makes your model the default |
+
+## Step 1: Set up the model in LM Studio
+
+1. Download your model. For vision, a GGUF model also needs its `mmproj` file in the same folder.
+2. Choose a **context length** and load the model. Note the number.
+3. Start LM Studio's local server.
+
+## Step 2: Look up your model's details
+
+With the model loaded, open this address in a web browser:
+
+<http://localhost:1234/api/v0/models>
+
+Find your model. The entry looks like this:
+
+```json
+{
+  "id": "qwen3.8-27b",
+  "type": "vlm",
+  "state": "loaded",
+  "max_context_length": 262144,
+  "loaded_context_length": 102400,
+  "capabilities": ["tool_use"]
+}
+```
+
+| LM Studio shows | What it means | Use it for |
+|---|---|---|
+| `id` | The model's exact name | The model name in `overrides` |
+| `type`: `vlm` | It can see images (`llm` means text only) | `supportsImages`, `supportsToolResultImages` |
+| `capabilities`: `tool_use` | It can use tools | `supportsTools` |
+| `loaded_context_length` | The context you loaded it with | `maxContextLength` |
+
+Use `loaded_context_length`, **not** `max_context_length`. The second is what the model could support, not what you have loaded.
+
+## Step 3: Edit `providers.json`
+
+1. Close RStudio.
+2. Open the settings folder:
+   - Windows: `C:\Users\<your name>\.posit\ai\`
+   - macOS and Linux: `~/.posit/ai/`
+3. If `providers.json` exists, make a backup copy. If you already use other providers, add only the `lmstudio` section to your file.
+4. Copy in the contents of `providers.template.jsonc` and change the values marked `CHANGE`.
+5. Save it as `providers.json`. On Windows, check that Notepad has not named it `providers.json.txt`.
+
+Comments starting with `//` are allowed in this file. Keep your own copy of the commented version, in case the assistant rewrites the file when you change settings in RStudio.
+
+### What each setting does
+
+| Setting | Meaning |
+|---|---|
+| `endpoint` | LM Studio's address. Change it if LM Studio uses another port or computer. |
+| `discovery` | `auto` lists the models LM Studio reports. |
+| `allow` | Optional. Shows only the models you list. Leave it out to show them all. |
+| `overrides` | Your corrections, one entry per model `id`. |
+| `name` | The name shown in RStudio. Can be anything. |
+| `maxContextLength` | Total context: input plus reply. |
+| `maxInputTokens` | The most that can be sent to the model. **Do not leave this out.** |
+| `maxOutputTokens` | The longest reply, including thinking. |
+| `supportsTools` | Lets the assistant run R code, read files and so on. |
+| `supportsImages` | Lets you paste images into the chat. |
+| `supportsToolResultImages` | Marks the model as able to see images that tools produce, such as R plots. Set it to match `supportsImages`. |
+| `supportedInputMediaTypes` | Image formats to send. Leave out for text-only models. |
+| `supportsWebSearch` | The provider's own web search. Keep `false`. |
+| `thinkingEffortLevels` | Thinking levels offered. Leave out if your model has none. |
+
+### Choosing the three token numbers
+
+```
+maxInputTokens + maxOutputTokens = maxContextLength
+```
+
+`maxInputTokens` is the easy one to miss. If you set only `maxContextLength`, the old input limit (usually 4,096) stays in force and long chats still fail.
+
+Posit Assistant starts summarising older messages 30,000 tokens **before** the input limit. With a small context that leaves little or no room, so lower that margin in `settings.json` (Step 4).
+
+Starting points:
+
+| `maxContextLength` | `maxOutputTokens` | `maxInputTokens` | Margin | Summarising starts at |
+|---:|---:|---:|---:|---:|
+| 32768 | 4096 | 28672 | 8000 | 20,672 |
+| 65536 | 8192 | 57344 | 30000 (default) | 27,344 |
+| 102400 | 16384 | 86016 | 30000 (default) | 56,016 |
+| 131072 | 16384 | 114688 | 30000 (default) | 84,688 |
+
+Only the 102400 row has been tested; the others are calculated.
+
+**If you change the context length in LM Studio, change these numbers too.**
+
+### More than one model
+
+Add another entry inside `overrides`, separated by a comma. Any model without an entry keeps the poor defaults.
+
+## Step 4 (optional): Set the default model
+
+This is a different file in a different folder:
+
+- Windows: `C:\Users\<your name>\.posit\assistant\settings.json`
+- macOS and Linux: `~/.posit/assistant/settings.json`
+
+Back it up, then add the parts you need from `settings.example.json`.
+
+| Setting | Meaning |
+|---|---|
+| `defaultModel` | The model for new chats. It must be written as `{ "provider": ..., "id": ... }`. Leave out `thinkingEffort` if your model has no thinking levels. |
+| `classifierModels` | The model that checks whether actions are safe in auto mode. It must be a list, in `[ ]`. |
+| `features.autoCompactTokenBuffer` | The margin described above. Only needed for small contexts. The default is 30000. |
+
+If the format is wrong, the assistant rejects the setting without an obvious message in the chat.
+
+## Step 5: Test it
+
+Open RStudio, start a **new** chat, choose your model and paste:
+
+> Run `set.seed(NULL); plot(runif(8), pch = sample(0:18, 8))` and, without printing any values, tell me from the image alone how many points are in the top half and what shapes they are.
+
+Compare the answer with the plot. The values are random, so the model cannot work them out from the code. A small mistake in counting is a limit of the model; saying it cannot see the image means the settings are not being used.
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| The model still cannot see images | Check that the `id` matches exactly, that LM Studio shows `vlm`, and that the `mmproj` file is present. Then restart RStudio and start a new chat. |
+| The settings seem to be ignored | Look for `WARN` lines in the log. On Windows it is `C:\Users\<your name>\AppData\Local\RStudio\log\positai.log`. |
+| The model is not in the list | Check that LM Studio's server is running. If you used `allow`, add the model's `id` to it. |
+| `Image file 'inline-image' has an empty base64 payload` | The assistant failed to process one image. Save it again as a new PNG and attach that, or start a new chat. |
+| `[auto-mode] Classifier request timed out` in the log | The safety check allows 15 seconds, which a large local model can miss. Use a smaller, faster model in `classifierModels`, or do not use auto mode. |
+| Errors after setting `thinkingEffortLevels` | Your model may not accept those levels. Remove the setting. |
+| LM Studio requires an API token | The built-in LM Studio connection sends only a placeholder key. Turn the requirement off **only if** the server cannot be reached from other machines. |
+| Replies get slow in long chats | Images stay in the conversation and are sent again. Start a new chat for a new task. |
+
+## What this was tested with
+
+- RStudio 2026.12.1+304 on Windows
+- Posit Assistant 1.17.0
+- Qwen3.8 27B (`unsloth`, `UD-Q4_K_XL`) with a 102,400-token context
+
+With these settings, LM Studio's logs confirmed that images from RStudio reached the model and that the larger reply limit and thinking level were used. macOS, Linux and other models have not been tested.
+
+The assumed defaults and the 30,000-token margin come from reading the installed Posit Assistant 1.17.0 code. Later versions may behave differently.
+
+## References
+
+- [Posit Assistant: providers](https://assistant.posit.co/docs/getting-started/providers/)
+- [Posit Assistant: `providers.json`](https://assistant.posit.co/docs/reference/providers-config/)
+- [Posit Assistant: full list of provider settings](https://assistant.posit.co/docs/reference/providers-settings/)
+- [Posit Community: context window stuck at 4096](https://forum.posit.co/t/rstudio-lm-studio-local-model-posit-assistant-context-window-stuck-at-4096-regardless-of-lm-studio-config/217277)
+
+This is an unofficial guide, not affiliated with Posit or LM Studio.

@@ -1,0 +1,11 @@
+{
+  "defaultModel": {
+    "provider": "lmstudio",
+    "id": "your-model-id",
+    "thinkingEffort": "medium"
+  },
+  "classifierModels": ["your-model-id"],
+  "features": {
+    "autoCompactTokenBuffer": 30000
+  }
+}

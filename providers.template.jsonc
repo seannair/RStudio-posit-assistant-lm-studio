@@ -1,0 +1,64 @@
+// Posit Assistant + LM Studio: template for any model.
+// Save as providers.json in:
+//   Windows:        C:\Users\<your name>\.posit\ai\
+//   macOS / Linux:  ~/.posit/ai/
+// Look up your model's details at http://localhost:1234/api/v0/models
+{
+  "$schema": "https://assistant.posit.co/schemas/providers.schema.json",
+  "providers": {
+    "lmstudio": {
+      "enabled": true,
+
+      // CHANGE only if LM Studio uses another port or computer. Keep the /v1.
+      "endpoint": "http://localhost:1234/v1",
+      "protocol": "openai-chat",
+
+      "models": {
+        "discovery": "auto",
+        "overrides": {
+
+          // ----- A model that can see images -----
+          // CHANGE to the exact "id" LM Studio shows.
+          "your-vision-model-id": {
+            // CHANGE: the name shown in RStudio. Can be anything.
+            "name": "My vision model (LM Studio)",
+
+            // CHANGE: "loaded_context_length" in LM Studio.
+            "maxContextLength": 65536,
+            // CHANGE: the longest reply, including thinking.
+            "maxOutputTokens": 8192,
+            // CHANGE: maxContextLength minus maxOutputTokens. Do not leave out.
+            "maxInputTokens": 57344,
+
+            // true if LM Studio lists "tool_use" for this model.
+            "supportsTools": true,
+
+            // true if LM Studio shows "type": "vlm".
+            "supportsImages": true,
+            "supportsToolResultImages": true,
+            "supportedInputMediaTypes": ["image/png", "image/jpeg", "image/webp"],
+
+            // Keep false for local models.
+            "supportsWebSearch": false,
+
+            // DELETE this line if your model has no thinking levels.
+            "thinkingEffortLevels": ["low", "medium", "high"]
+          },
+
+          // ----- A text-only model -----
+          // DELETE this whole entry, and the comma just above, if not needed.
+          "your-text-model-id": {
+            "name": "My text model (LM Studio)",
+            "maxContextLength": 65536,
+            "maxOutputTokens": 8192,
+            "maxInputTokens": 57344,
+            "supportsTools": true,
+            "supportsImages": false,
+            "supportsToolResultImages": false,
+            "supportsWebSearch": false
+          }
+        }
+      }
+    }
+  }
+}
