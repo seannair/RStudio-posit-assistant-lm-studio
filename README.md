@@ -1,6 +1,6 @@
 # Using a local LM Studio model in RStudio with Posit Assistant
 
-How to give a local model its full abilities (vision, tool use, long context and thinking) in RStudio's Posit Assistant.
+How to set up a local model in RStudio's Posit Assistant and give it its full abilities (vision, tool use, long context and thinking).
 
 ## The problem
 
@@ -35,7 +35,28 @@ The fix is to describe your model in one settings file, `providers.json`.
 2. Choose a **context length** and load the model. Note the number.
 3. Start LM Studio's local server.
 
-## Step 2: Look up your model's details
+## Step 2: Install Posit Assistant and connect LM Studio
+
+Already chatting with a local model in Posit Assistant? Skip to Step 3.
+
+You need [R](https://cran.r-project.org/) and a current version of [RStudio](https://posit.co/download/rstudio-desktop/). Posit Assistant needs RStudio 2026.04.0 or later, but early versions did not support local models, so install the latest.
+
+1. Open RStudio and click the **Posit Assistant** icon at the top right of the toolbar.
+2. In the pane that opens, click **Install Posit Assistant** and wait for it to finish.
+3. If RStudio asks whether you trust the workspace, check that it is your own project folder, then accept.
+4. Click **Configure provider**.
+5. Find **LM Studio (Local)** in the list and click **Connect**. The address should be `http://localhost:1234/v1`.
+6. Choose your model from the model menu in the chat pane and send a short message, such as `Hello`.
+
+If you get a reply, the connection works. The model is still limited at this point; the next steps fix that.
+
+You do not need a Posit AI Pass subscription or an API key for a local model. Some older articles say that you do, because the first versions worked only with Posit's own service.
+
+To get back to this screen later, click the gear icon in the pane and choose **Configure AI providers**.
+
+If LM Studio does not connect, check that its local server is running and that a model is loaded.
+
+## Step 3: Look up your model's details
 
 With the model loaded, open this address in a web browser:
 
@@ -81,7 +102,7 @@ Do not put the `/api/v1` address in `providers.json`.
 
 LM Studio versions before 0.4.0 use `http://localhost:1234/api/v0/models` instead, which shows similar details under different names: `type` is `vlm` for a vision model, and the context you loaded is `loaded_context_length`.
 
-## Step 3: Edit `providers.json`
+## Step 4: Edit `providers.json`
 
 1. Close RStudio.
 2. Open the settings folder:
@@ -120,7 +141,7 @@ maxInputTokens + maxOutputTokens = maxContextLength
 
 `maxInputTokens` is the easy one to miss. If you set only `maxContextLength`, the old input limit (usually 4,096) stays in force and long chats still fail.
 
-Posit Assistant starts summarising older messages 30,000 tokens **before** the input limit. With a small context that leaves little or no room, so lower that margin in `settings.json` (Step 4).
+Posit Assistant starts summarising older messages 30,000 tokens **before** the input limit. With a small context that leaves little or no room, so lower that margin in `settings.json` (Step 5).
 
 Starting points:
 
@@ -139,7 +160,7 @@ Only the 102400 row has been tested; the others are calculated.
 
 Add another entry inside `overrides`, separated by a comma. Any model without an entry keeps the poor defaults.
 
-## Step 4 (optional): Set the default model
+## Step 5 (optional): Set the default model
 
 This is a different file in a different folder:
 
@@ -156,7 +177,7 @@ Back it up, then add the parts you need from `settings.example.json`.
 
 If the format is wrong, the assistant rejects the setting without an obvious message in the chat.
 
-## Step 5: Test it
+## Step 6: Test it
 
 Open RStudio, start a **new** chat, choose your model and paste:
 
@@ -193,12 +214,13 @@ If you get another model working, please open an issue or pull request with your
 
 - the model, quant and context length
 - your RStudio, Posit Assistant and LM Studio versions, and your operating system
-- whether the plot test in Step 5 worked
+- whether the plot test in Step 6 worked
 
 Remove any API keys, private addresses and user names first.
 
 ## References
 
+- [Posit Assistant: install in RStudio](https://assistant.posit.co/downloads/rstudio/)
 - [Posit Assistant: providers](https://assistant.posit.co/docs/getting-started/providers/)
 - [Posit Assistant: `providers.json`](https://assistant.posit.co/docs/reference/providers-config/)
 - [Posit Assistant: full list of provider settings](https://assistant.posit.co/docs/reference/providers-settings/)
